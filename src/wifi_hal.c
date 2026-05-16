@@ -2032,6 +2032,61 @@ INT wifi_hal_getScanResults(wifi_radio_index_t index, wifi_channel_t *channel, w
     return RETURN_OK;
 }
 
+INT wifi_hal_addHostapdDenyAclDevice(INT apIndex, CHAR *DeviceMacAddress)
+{
+    wifi_hal_info_print("%s:%d:Enter\n", __func__, __LINE__, apIndex);
+    wifi_interface_info_t *interface;
+    struct hostapd_data *hapd;
+
+    interface = get_interface_by_vap_index(apIndex);
+    if (!interface)
+        return RETURN_ERR;
+
+    hapd = &interface->u.ap.hapd;
+
+    if (!hapd || !hapd->conf)
+        return RETURN_ERR;
+
+    wifi_hal_info_print("%s:%d: CACR: Adding STAs to hostapd ACL list\n", __func__, __LINE__);
+    if (hostapd_ctrl_iface_acl_add_mac(
+            &hapd->conf->deny_mac,
+            &hapd->conf->num_deny_mac,
+            DeviceMacAddress))
+        return RETURN_ERR;
+
+    hostapd_set_acl(hapd);
+    hostapd_disassoc_deny_mac(hapd);
+
+    return RETURN_OK;
+}
+
+INT wifi_hal_delHostapdDenyAclDevice(INT apIndex, CHAR *DeviceMacAddress)
+{
+    wifi_hal_info_print("%s:%d:Enter\n", __func__, __LINE__, apIndex);
+    wifi_interface_info_t *interface;
+    struct hostapd_data *hapd;
+
+    interface = get_interface_by_vap_index(apIndex);
+    if (!interface)
+        return RETURN_ERR;
+
+    hapd = &interface->u.ap.hapd;
+
+    if (!hapd || !hapd->conf)
+        return RETURN_ERR;
+
+    wifi_hal_info_print("%s:%d: CACR: Removing STAs from hostapd ACL list\n", __func__, __LINE__);
+    if (hostapd_ctrl_iface_acl_del_mac(
+            &hapd->conf->deny_mac,
+            &hapd->conf->num_deny_mac,
+            DeviceMacAddress))
+        return RETURN_ERR;
+
+    hostapd_set_acl(hapd);
+
+    return RETURN_OK;
+}
+
 #ifdef WIFI_HAL_VERSION_3_PHASE2
 INT wifi_hal_addApAclDevice(INT apIndex, mac_address_t DeviceMacAddress)
 {
